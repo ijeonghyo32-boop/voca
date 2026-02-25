@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>나만의 실전 토익 단어장 (최종)</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background-color: #f4f4f9; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        h1, h2 { color: #333; margin-bottom: 10px; font-size: 20px; text-align: center; }
+        .box { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin-bottom: 20px; width: 100%; max-width: 450px; text-align: center; }
+        input[type="text"], input[type="number"], select { padding: 8px; margin: 5px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+        button { background-color: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; width: 95%; margin-top: 10px; padding: 12px; border-radius: 8px; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        .btn-category { font-size: 20px; padding: 15px; margin: 10px 0; background-color: #6c5ce7; }
+        .btn-category:hover { background-color: #4834d4; }
+        .btn-all { background-color: #ff7675; }
+        .btn-all:hover { background-color: #d63031; }
+        .btn-back { background-color: #b2bec3; width: auto; padding: 8px 15px; font-size: 14px; margin-bottom: 15px; }
+        .card { width: 100%; max-width: 400px; height: 180px; background-color: #ffeaa7; border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; cursor: pointer; text-align: center; padding: 20px; transition: transform 0.2s; user-select: none; margin: 10px auto; word-break: keep-all; }
+        .card:active { transform: scale(0.95); }
+        
+        /* 체크박스 영역 디자인 (스크롤 추가 및 3단 분리) */
+        .checkbox-group { max-height: 250px; overflow-y: auto; border: 1px solid #ccc; border-radius: 5px; padding: 10px; text-align: left; margin-bottom: 10px; background: #fafafa; }
+        .cat-title { font-weight: bold; font-size: 15px; margin: 10px 0 5px 0; color: #0984e3; border-bottom: 2px solid #dfe6e9; padding-bottom: 5px; }
+        .day-label { display: inline-block; width: 31%; font-size: 13px; margin-bottom: 8px; cursor: pointer; }
+        
+        .radio-group { margin: 10px 0; text-align: left; background: #eef2f5; padding: 10px; border-radius: 5px; }
+        .progress { font-size: 16px; color: #d63031; font-weight: bold; margin-top: 10px; }
+        .sync-area textarea { width: 90%; height: 60px; margin-top: 10px; padding: 5px; border: 1px solid #ccc; font-size: 12px; }
+        .sync-btn { background-color: #e17055; width: 45%; display: inline-block; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div id="introScreen" class="box" style="margin-top: 30px;">
+        <h1>🎯 실전 토익 단어장</h1>
+        <h2>어떤 파트를 공부할까?</h2>
+        <button class="btn-category" onclick="selectCategory('LC')">🎧 LC (듣기)</button>
+        <button class="btn-category" onclick="selectCategory('RC')">📖 RC (독해/문법)</button>
+        <button class="btn-category" onclick="selectCategory('VOCA')">📝 VOCA (기본 단어)</button>
+        
+        <hr style="margin: 20px 0; border: 0; border-top: 2px dashed #eee;">
+        
+        <h2>🔥 실전 모의고사</h2>
+        <button class="btn-category btn-all" onclick="selectCategory('ALL')">💯 전체 누적 복습 (LC+RC+VOCA)</button>
+        
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+        
+        <div class="sync-area">
+            <h3 style="font-size: 16px; margin-bottom: 5px;">🔄 폰-PC 데이터 연동</h3>
+            <textarea id="syncData" placeholder="연동할 코드가 여기에 나타납니다."></textarea><br>
+            <button class="sync-btn" onclick="exportData()">내보내기(복사)</button>
+            <button class="sync-btn" onclick="importData()" style="background-color: #00b894;">불러오기(적용)</button>
+        </div>
+    </div>
+
+    <div id="mainApp" style="display: none; width: 100%; max-width: 450px;">
+        <button class="btn-back" onclick="goBack()">🔙 다른 파트 선택하기</button>
+        <h1 id="currentCategoryTitle">파트</h1>
+
+        <div class="box" id="addWordBox">
+            <h2>➕ 단어 저장하기</h2>
+            <select id="daySelect"></select><br>
+            <input type="text" id="engInput" placeholder="영어 단어" style="width: 80%;"><br>
+            <input type="text" id="korInput" placeholder="한글 뜻" style="width: 80%;"><br>
+            <button onclick="addWord()">현재 파트에 단어 저장</button>
+        </div>
+
+        <div class="box">
+            <h2>🎯 실전 시험 설정</h2>
+            <div class="checkbox-group" id="dayCheckboxes"></div>
+            
+            <div class="radio-group">
+                <label><input type="radio" name="lang" value="en" checked> 🇺🇸 영어 먼저 보기</label><br>
+                <label><input type="radio" name="lang" value="ko"> 🇰🇷 한글 먼저 보기</label>
+            </div>
+
+            <input type="number" id="numWords" value="20" min="1" style="width: 60px;"> 개 랜덤 추출 시험
+            <br>
+            <button onclick="startQuiz()" style="background-color: #00b894;">🚀 시험 시작!</button>
+        </div>
+
+        <div class="box" id="quizArea" style="display: none;">
+            <h2>🧠 단어 시험 중...</h2>
+            <p class="progress" id="progressText">0 / 0</p>
+            <div class="card" id="flashcard" onclick="flipCard()">단어를 불러오는 중...</div>
+            <button onclick="nextWord()" style="background-color: #fdcb6e; color: #2d3436;">다음 단어 ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        let currentCategory = '';
+        let wordDatabase = JSON.parse(localStorage.getItem('myToeicDB')) || { LC: {}, RC: {}, VOCA: {} };
+        
+        // 단어 저장용 Day 1~30 드롭다운 채우기
+        const daySelect = document.getElementById('daySelect');
+        for(let i=1; i<=30; i++) {
+            daySelect.innerHTML += `<option value="Day${i}">Day ${i}</option>`;
+        }
+
+        // 선택한 파트에 맞게 체크박스 목록을 그리는 함수
+        function renderCheckboxes(mode) {
+            const container = document.getElementById('dayCheckboxes');
+            container.innerHTML = '';
+            
+            // 파트 1개 그리는 내부 함수
+            const renderSection = (catName, title) => {
+                let html = `<div class="cat-title">${title}</div><div>`;
+                for(let i=1; i<=30; i++) {
+                    html += `<label class="day-label"><input type="checkbox" class="day-check" data-cat="${catName}" value="Day${i}"> D${i}</label>`;
+                }
+                html += `</div>`;
+                return html;
+            };
+
+            if(mode === 'ALL') {
+                // 전체 모드: LC, RC, VOCA 체크박스를 3단으로 모두 보여줌
+                container.innerHTML = 
+                    renderSection('LC', '🎧 LC 단어 선택') + 
+                    renderSection('RC', '📖 RC 단어 선택') + 
+                    renderSection('VOCA', '📝 VOCA 단어 선택');
+            } else {
+                // 단일 모드: 선택한 파트의 체크박스만 보여줌
+                let titles = { 'LC': '🎧 LC', 'RC': '📖 RC', 'VOCA': '📝 VOCA' };
+                container.innerHTML = renderSection(mode, `${titles[mode]} 단어 선택`);
+            }
+        }
+
+        // 화면 전환 함수
+        function selectCategory(category) {
+            currentCategory = category;
+            document.getElementById('introScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('quizArea').style.display = 'none';
+            
+            if(category === 'ALL') {
+                document.getElementById('currentCategoryTitle').innerText = '💯 전체 누적 복습';
+                document.getElementById('addWordBox').style.display = 'none'; // 전체 모드에선 저장창 숨김
+            } else {
+                let titles = { 'LC': '🎧 LC', 'RC': '📖 RC', 'VOCA': '📝 VOCA' };
+                document.getElementById('currentCategoryTitle').innerText = titles[category] + ' 단어장';
+                document.getElementById('addWordBox').style.display = 'block'; // 일반 모드에선 저장창 보임
+            }
+            
+            // 선택한 모드에 맞춰 체크박스 새로 그리기
+            renderCheckboxes(category);
+        }
+
+        function goBack() {
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('introScreen').style.display = 'block';
+        }
+
+        function addWord() {
+            if(currentCategory === 'ALL') return;
+            const day = daySelect.value;
+            const en = document.getElementById('engInput').value.trim();
+            const ko = document.getElementById('korInput').value.trim();
+            
+            if(!en || !ko) { alert('영어와 한글을 모두 입력해줘!'); return; }
+            
+            if(!wordDatabase[currentCategory][day]) wordDatabase[currentCategory][day] = [];
+            wordDatabase[currentCategory][day].push({en: en, ko: ko});
+            localStorage.setItem('myToeicDB', JSON.stringify(wordDatabase));
+            
+            document.getElementById('engInput').value = '';
+            document.getElementById('korInput').value = '';
+            alert(`[${currentCategory} - ${day}]에 '${en}' 저장 완료!`);
+        }
+
+        // 데이터 연동 함수
+        function exportData() {
+            document.getElementById('syncData').value = JSON.stringify(wordDatabase);
+            document.getElementById('syncData').select();
+            document.execCommand('copy');
+            alert('데이터 코드가 복사되었어! 카톡으로 폰에 보내서 붙여넣기 해봐.');
+        }
+
+        function importData() {
+            const dataStr = document.getElementById('syncData').value.trim();
+            if(!dataStr) { alert('코드를 붙여넣어줘!'); return; }
+            try {
+                const newDb = JSON.parse(dataStr);
+                if(newDb.LC && newDb.RC && newDb.VOCA) {
+                    wordDatabase = newDb;
+                    localStorage.setItem('myToeicDB', JSON.stringify(wordDatabase));
+                    alert('데이터 연동 성공! 🎉');
+                    document.getElementById('syncData').value = '';
+                } else { alert('잘못된 코드 형식이야.'); }
+            } catch(e) { alert('코드에 문제가 있어.'); }
+        }
+
+        // 시험 관련 변수 및 함수
+        let quizWords = [], currentIndex = 0, showEnglishFirst = true, isShowingFront = true;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startQuiz() {
+            const checkedBoxes = document.querySelectorAll('.day-check:checked');
+            if(checkedBoxes.length === 0) { alert('시험을 볼 Day를 최소 하나 이상 선택해줘!'); return; }
+
+            let combinedWords = [];
+            
+            checkedBoxes.forEach(box => {
+                // 체크된 박스에 숨겨진 파트(cat)와 Day 정보 가져오기
+                const cat = box.getAttribute('data-cat');
+                const day = box.value;
+                
+                if(wordDatabase[cat][day]) {
+                    // 출처(cat) 태그를 달아서 단어 합치기
+                    const taggedWords = wordDatabase[cat][day].map(w => ({ en: w.en, ko: w.ko, cat: cat }));
+                    combinedWords = combinedWords.concat(taggedWords);
+                }
+            });
+
+            if(combinedWords.length === 0) { alert('선택한 위치에 저장된 단어가 하나도 없어!'); return; }
+
+            const numWordsInput = parseInt(document.getElementById('numWords').value);
+            const totalWords = combinedWords.length;
+            const finalCount = numWordsInput > totalWords ? totalWords : numWordsInput;
+
+            shuffleArray(combinedWords);
+            quizWords = combinedWords.slice(0, finalCount);
+            showEnglishFirst = (document.querySelector('input[name="lang"]:checked').value === 'en');
+
+            currentIndex = 0;
+            document.getElementById('quizArea').style.display = 'block';
+            updateCardDisplay();
+            document.getElementById('quizArea').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function nextWord() {
+            if(currentIndex < quizWords.length - 1) {
+                currentIndex++;
+                updateCardDisplay();
+            } else {
+                document.getElementById('flashcard').innerText = "🎉 시험 끝! 수고했어!";
+                document.getElementById('progressText').innerText = "완료!";
+            }
+        }
+
+        function flipCard() {
+            if(currentIndex >= quizWords.length) return;
+            isShowingFront = !isShowingFront;
+            
+            const currentWord = quizWords[currentIndex];
+            let frontText = showEnglishFirst ? currentWord.en : currentWord.ko;
+            let backText = showEnglishFirst ? currentWord.ko : currentWord.en;
+            
+            let displayText = isShowingFront ? frontText : backText;
+            
+            // 모드 상관없이 파트 태그를 항상 달아주기
+            if(currentWord.cat) {
+                displayText = `[${currentWord.cat}]\n${displayText}`;
+            }
+            
+            document.getElementById('flashcard').innerText = displayText;
+        }
+
+        function updateCardDisplay() {
+            isShowingFront = true;
+            const currentWord = quizWords[currentIndex];
+            let displayText = showEnglishFirst ? currentWord.en : currentWord.ko;
+            
+            if(currentWord.cat) {
+                displayText = `[${currentWord.cat}]\n${displayText}`;
+            }
+            
+            document.getElementById('flashcard').innerText = displayText;
+            document.getElementById('progressText').innerText = `진행률: ${currentIndex + 1} / ${quizWords.length}`;
+        }
+    </script>
+
+</body>
+</html>
